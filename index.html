@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>話題開發神器 Pro | Icebreaker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #0d0d0f;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+
+        /* 隱藏原生單選框 */
+        input[type="radio"] { display: none; }
+
+        /* 選項卡片 */
+        .option-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid #2d2d35;
+            background: linear-gradient(145deg, #1a1a20, #15151a);
+        }
+        .option-card:hover {
+            border-color: #4a4a5a;
+            transform: translateY(-2px);
+        }
+        input[type="radio"]:checked + .option-card {
+            border-color: #d97706;
+            background: linear-gradient(145deg, #2a2015, #1f1810);
+            box-shadow: 0 4px 20px rgba(217, 119, 6, 0.15);
+        }
+        input[type="radio"]:checked + .option-card .icon-container {
+            color: #fbbf24;
+        }
+
+        /* 漸進式表單隱藏/顯示動畫 */
+        .step-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+            display: none; /* 初始完全隱藏 */
+        }
+        .step-section.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+            display: block;
+        }
+
+        /* 勞動錯覺載入畫面 */
+        #loading-overlay {
+            backdrop-filter: blur(10px);
+            background-color: rgba(13, 13, 15, 0.9);
+        }
+        .scanner-line {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #fbbf24, transparent);
+            position: absolute;
+            animation: scan 1.5s infinite linear;
+        }
+        @keyframes scan {
+            0% { top: 0; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* 對話泡泡 UI */
+        .chat-bubble {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            border-radius: 20px;
+            border-top-left-radius: 4px;
+            padding: 12px 18px;
+            position: relative;
+            display: inline-block;
+            margin-top: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        .chat-bubble::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -8px;
+            border: 8px solid transparent;
+            border-right-color: #1e293b;
+            border-top-color: #1e293b;
+        }
+
+        /* 救場按鈕動畫 */
+        .panic-btn {
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .text-gradient {
+            background: linear-gradient(to right, #fbbf24, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-32 selection:bg-amber-500/30 relative">
+
+    <main class="max-w-3xl mx-auto px-6 pt-12 md:pt-16">
+        
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold tracking-wider mb-3">話題<span class="text-gradient">開發神器</span></h1>
+            <p class="text-gray-400 text-sm font-light tracking-wide">精準破冰，告別冷場，掌握每個對話契機。</p>
+        </header>
+
+        <!-- 漸進式表單區塊 (Wizard UI) -->
+        <form id="icebreaker-form" class="space-y-8 relative z-10 pb-10">
+            
+            <!-- Step 1: 見面場合 -->
+            <section id="step-1" class="step-section active block">
+                <h2 class="text-lg text-gray-200 mb-4 flex items-center gap-2 font-medium">
+                    <span class="bg-amber-500/20 text-amber-500 rounded-full w-6 h-6 flex items-center justify-center text-xs">1</span>
+                    這次的場合是？
+                </h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="occasion" value="business" required>
+                        <div class="option-card rounded-xl p-4 text-center h-full flex flex-col items-center justify-center gap-2">
+                            <i class="ph ph-briefcase text-2xl text-gray-500 icon-container"></i>
+                            <span class="text-sm font-medium">職場/應酬</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="occasion" value="dating">
+                        <div class="option-card rounded-xl p-4 text-center h-full flex flex-col items-center justify-center gap-2">
+                            <i class="ph ph-heart text-2xl text-gray-500 icon-container"></i>
+                            <span class="text-sm font-medium">浪漫約會</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="occasion" value="social">
+                        <div class="option-card rounded-xl p-4 text-center h-full flex flex-col items-center justify-center gap-2">
+                            <i class="ph ph-beer-bottle text-2xl text-gray-500 icon-container"></i>
+                            <span class="text-sm font-medium">朋友聚會</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="occasion" value="elder">
+                        <div class="option-card rounded-xl p-4 text-center h-full flex flex-col items-center justify-center gap-2">
+                            <i class="ph ph-users-three text-2xl text-gray-500 icon-container"></i>
+                            <span class="text-sm font-medium">拜訪長輩</span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Step 2: 關係親密度 (新增) -->
+            <section id="step-2" class="step-section">
+                <h2 class="text-lg text-gray-200 mb-4 flex items-center gap-2 font-medium">
+                    <span class="bg-amber-500/20 text-amber-500 rounded-full w-6 h-6 flex items-center justify-center text-xs">2</span>
+                    你們的熟稔程度？
+                </h2>
+                <div class="grid grid-cols-3 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="intimacy" value="first" required>
+                        <div class="option-card rounded-xl p-3 text-center flex flex-col items-center gap-1">
+                            <span class="text-sm font-medium">初次見面</span>
+                            <span class="text-xs text-gray-500">需要破冰</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="intimacy" value="acquaintance">
+                        <div class="option-card rounded-xl p-3 text-center flex flex-col items-center gap-1">
+                            <span class="text-sm font-medium">點頭之交</span>
+                            <span class="text-xs text-gray-500">稍有印象</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="intimacy" value="familiar">
+                        <div class="option-card rounded-xl p-3 text-center flex flex-col items-center gap-1">
+                            <span class="text-sm font-medium">熟人敘舊</span>
+                            <span class="text-xs text-gray-500">更新近況</span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Step 3: MBTI/性格 (新增) -->
+            <section id="step-3" class="step-section">
+                <h2 class="text-lg text-gray-200 mb-4 flex items-center gap-2 font-medium">
+                    <span class="bg-amber-500/20 text-amber-500 rounded-full w-6 h-6 flex items-center justify-center text-xs">3</span>
+                    對方偏向哪種性格？
+                </h2>
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="mbti" value="introvert" required>
+                        <div class="option-card rounded-xl p-3 text-center flex flex-col items-center gap-1">
+                            <span class="text-sm font-medium text-blue-400">I 人 (內向)</span>
+                            <span class="text-xs text-gray-500">傾聽者/深度交流</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="mbti" value="extrovert">
+                        <div class="option-card rounded-xl p-3 text-center flex flex-col items-center gap-1">
+                            <span class="text-sm font-medium text-red-400">E 人 (外向)</span>
+                            <span class="text-xs text-gray-500">表達者/廣泛互動</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer col-span-2 md:col-span-1">
+                        <input type="radio" name="mbti" value="unknown">
+                        <div class="option-card rounded-xl p-3 text-center h-full flex flex-col items-center justify-center gap-1">
+                            <span class="text-sm font-medium">不確定 / 多人</span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Step 4: 對方年齡 -->
+            <section id="step-4" class="step-section">
+                <h2 class="text-lg text-gray-200 mb-4 flex items-center gap-2 font-medium">
+                    <span class="bg-amber-500/20 text-amber-500 rounded-full w-6 h-6 flex items-center justify-center text-xs">4</span>
+                    對方大約的年紀？
+                </h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="age" value="genz" required>
+                        <div class="option-card rounded-xl p-3 text-center h-full flex flex-col items-center justify-center">
+                            <span class="text-sm font-medium">25歲以下 (Z世代)</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="age" value="millennial">
+                        <div class="option-card rounded-xl p-3 text-center h-full flex flex-col items-center justify-center">
+                            <span class="text-sm font-medium">26-35歲 (輕熟齡)</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="age" value="genx">
+                        <div class="option-card rounded-xl p-3 text-center h-full flex flex-col items-center justify-center">
+                            <span class="text-sm font-medium">36-50歲 (中堅份子)</span>
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="age" value="boomer">
+                        <div class="option-card rounded-xl p-3 text-center h-full flex flex-col items-center justify-center">
+                            <span class="text-sm font-medium">50歲以上 (長輩)</span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Step 5: 執行按鈕 -->
+            <div id="step-5" class="step-section pt-6 text-center">
+                <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-4 px-12 rounded-full shadow-lg shadow-amber-900/50 transition-all transform hover:scale-105 w-full md:w-auto tracking-widest flex items-center justify-center gap-2 mx-auto">
+                    <i class="ph ph-magic-wand text-xl"></i>
+                    開始生成策略包
+                </button>
+            </div>
+        </form>
+
+        <!-- 勞動錯覺載入動畫 -->
+        <div id="loading-overlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center">
+            <div class="w-32 h-32 relative border-4 border-gray-800 rounded-full flex items-center justify-center overflow-hidden mb-6">
+                <i class="ph ph-brain text-4xl text-gray-500"></i>
+                <div class="scanner-line"></div>
+                <svg class="absolute inset-0 w-full h-full text-amber-500 animate-spin" viewBox="0 0 100 100" style="animation-duration: 3s;">
+                    <circle cx="50" cy="50" r="48" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="80 200" stroke-linecap="round"></circle>
+                </svg>
+            </div>
+            <p id="loading-text" class="text-amber-500 text-lg font-medium tracking-widest animate-pulse">正在掃描場合特徵...</p>
+            <p class="text-gray-500 text-sm mt-2">結合心理學與話題資料庫比對中</p>
+        </div>
+
+        <!-- 結果展示區塊 -->
+        <div id="result-section" class="hidden border-t border-gray-800 pt-10 relative z-10">
+            <div class="text-center mb-10">
+                <h2 class="text-2xl font-bold text-gray-100 mb-2">專屬話題策略包</h2>
+                <div class="flex items-center justify-center gap-2 text-sm text-gray-400 mb-4" id="result-tags">
+                    <!-- 動態插入標籤 -->
+                </div>
+            </div>
+
+            <div id="topics-container" class="space-y-8">
+                <!-- JS 動態插入對話泡泡卡片 -->
+            </div>
+
+            <!-- 心法與地雷 -->
+            <div class="grid md:grid-cols-2 gap-4 mt-10">
+                <div class="bg-blue-900/10 border border-blue-500/20 rounded-2xl p-6">
+                    <h3 class="text-blue-400 font-bold flex items-center gap-2 mb-2"><i class="ph ph-lightbulb text-xl"></i> 戰術指導</h3>
+                    <p id="golden-tip" class="text-gray-300 text-sm leading-relaxed"></p>
+                </div>
+                <div class="bg-red-900/10 border border-red-500/20 rounded-2xl p-6">
+                    <h3 class="text-red-400 font-bold flex items-center gap-2 mb-2"><i class="ph ph-warning-octagon text-xl"></i> 絕對地雷</h3>
+                    <p id="red-flag-tip" class="text-gray-300 text-sm leading-relaxed"></p>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex flex-col md:flex-row items-center justify-center gap-4">
+                 <button onclick="refreshTopics()" class="text-amber-400 bg-amber-900/20 hover:bg-amber-900/40 border border-amber-700/50 rounded-full py-3 px-8 text-sm font-medium flex items-center gap-2 transition-colors">
+                    <i class="ph ph-arrows-clockwise"></i> 換一批話題
+                 </button>
+            </div>
+        </div>
+        
+    </main>
+
+    <!-- Footer 版權與連結 (新增) -->
+    <footer class="text-center py-8 text-gray-500 text-sm relative z-10">
+        <p>&copy; 2026 AnBin玩食生活</p>
+        <p class="mt-1">
+            Instagram 
+            <a href="https://www.instagram.com/anbintrip" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:text-amber-400 transition-colors border-b border-amber-500/30 hover:border-amber-400 pb-0.5">
+                anbintrip
+            </a>
+        </p>
+    </footer>
+
+    <!-- 緊急救場按鈕 (Panic Button) -->
+    <button onclick="triggerPanicMode()" class="panic-btn fixed bottom-6 right-6 md:bottom-10 md:right-10 bg-red-600 hover:bg-red-500 text-white rounded-full w-16 h-16 flex flex-col items-center justify-center shadow-2xl z-40 border-2 border-red-400 transition-transform hover:scale-110">
+        <i class="ph ph-siren text-2xl"></i>
+        <span class="text-[10px] font-bold mt-0.5">救場</span>
+    </button>
+
+    <!-- 救場彈窗 -->
+    <div id="panic-modal" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center px-6">
+        <div class="text-red-500 mb-6 animate-bounce"><i class="ph ph-warning text-6xl"></i></div>
+        <h3 class="text-gray-400 text-sm font-bold tracking-widest mb-4">萬用終極破冰問題</h3>
+        <p id="panic-question" class="text-3xl md:text-4xl text-white font-bold text-center leading-tight mb-12 max-w-2xl text-transparent bg-clip-text bg-gradient-to-r from-red-400 to-amber-400"></p>
+        <div class="flex gap-4">
+            <button onclick="generatePanicQuestion()" class="bg-gray-800 hover:bg-gray-700 text-white py-3 px-6 rounded-full text-sm font-medium transition-colors">
+                再換一題
+            </button>
+            <button onclick="closePanicMode()" class="border border-gray-600 text-gray-400 hover:text-white py-3 px-6 rounded-full text-sm transition-colors">
+                關閉返回
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 漸進式表單邏輯 (Wizard UI) ---
+        const steps = ['occasion', 'intimacy', 'mbti', 'age'];
+        
+        steps.forEach((stepName, index) => {
+            const inputs = document.querySelectorAll(`input[name="${stepName}"]`);
+            inputs.forEach(input => {
+                input.addEventListener('change', () => {
+                    // 顯示下一個步驟
+                    const nextStepIndex = index + 2; // index 0->1, HTML id 是從 1 開始，所以下一個是 +2
+                    const nextStepEl = document.getElementById(`step-${nextStepIndex}`);
+                    
+                    if (nextStepEl && !nextStepEl.classList.contains('active')) {
+                        nextStepEl.classList.add('active');
+                        // 稍微延遲讓 DOM 渲染後再滾動
+                        setTimeout(() => {
+                            nextStepEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }, 100);
+                    }
+                });
+            });
+        });
+
+        // 工具函數
+        function getRandomItems(arr, num) {
+            const shuffled = [...arr].sort(() => 0.5 - Math.random());
+            return shuffled.slice(0, num);
+        }
+
+        // --- 救場按鈕邏輯 (Panic Button) ---
+        const panicQuestions = [
+            "快問快答：現在立刻選一道食物吃一輩子，你選什麼？",
+            "如果你明天中了一億頭獎，且不能捐出去，你第一件事要買什麼？",
+            "如果可以擁有一個沒有殺傷力但很方便的超能力（像是永遠不塞車），你要什麼？",
+            "你人生中遇過最荒謬、最像電影情節的一件事是什麼？",
+            "如果你現在必須立刻飛出國，不用管錢跟假，你想飛哪裡？",
+            "二選一：你寧願永遠不能吃肉，還是永遠不能吃甜食？",
+            "最近有沒有買過什麼超瞎、超後悔的「智商稅」廢物？"
+        ];
+
+        function triggerPanicMode() {
+            document.getElementById('panic-modal').classList.remove('hidden');
+            generatePanicQuestion();
+        }
+        function closePanicMode() {
+            document.getElementById('panic-modal').classList.add('hidden');
+        }
+        function generatePanicQuestion() {
+            const q = getRandomItems(panicQuestions, 1)[0];
+            document.getElementById('panic-question').innerText = q;
+        }
+
+        // --- 話題資料庫與邏輯引擎 ---
+        let currentConditions = null;
+
+        const topicEngine = {
+            generate(data) {
+                let topics = [];
+                let tip = "";
+                let redFlag = "";
+                const { occasion, intimacy, mbti, age } = data;
+
+                // 產生情境特製的 Tip 與 地雷
+                switch (occasion) {
+                    case 'business':
+                        tip = "保持專業，將對方視為「前輩或專家」來請教，讓人有成就感。";
+                        redFlag = "切忌詢問具體薪資、公司機密，或對共同認識的業界人士進行負面評價。";
+                        topics = [
+                            { title: "產業趨勢觀察", quote: "最近大家都在討論AI，這對你們領域的工作流程有產生什麼實質影響嗎？" },
+                            { title: "職涯經驗請益", quote: "在您的觀察中，這幾年這個產業環境變化最大的地方在哪裡？" },
+                            { title: "工作與生活平衡", quote: "平時工作節奏這麼緊湊，您通常週末都怎麼安排來讓自己放鬆充電呢？" },
+                            { title: "場地與美食推薦", quote: "這附近的餐廳您熟嗎？有沒有推薦適合下次帶客戶來開會的隱藏名單？" },
+                            { title: "近期大環境時事", quote: "最近那個熱門的產業新聞討論度很高，您怎麼看這個發展？" }
+                        ];
+                        break;
+                    case 'dating':
+                        tip = "約會的核心是「提供情緒價值」。多點好奇心，用開放式問題讓對方多說，尋找共鳴。";
+                        redFlag = "絕對不要提拔前任！也不要有說教姿態（Mansplaining），避免過早逼問結婚生子規劃。";
+                        topics = [
+                            { title: "旅行與夢想清單", quote: "如果下個月有一筆預算可以無條件出國，你最想飛去哪個國家？為什麼？" },
+                            { title: "生活儀式感", quote: "你生活中最不能缺少的一個『儀式感』是什麼？像是早上的咖啡？" },
+                            { title: "美食地圖探險", quote: "你是屬於為了美食願意排隊的人，還是隨性派？有沒有吃過最念念不忘的餐廳？" },
+                            { title: "熱門影視與文化", quote: "最近有追什麼有趣的 Netflix 劇集，或是看過什麼印象深刻的電影嗎？" },
+                            { title: "最近的小確幸", quote: "這個禮拜有發生什麼讓你覺得心情特別好，或是特別有趣的小事嗎？" }
+                        ];
+                        break;
+                    case 'social':
+                        tip = "朋友聚會旨在放鬆。分享微小的糗事、吐槽生活，或丟出無壓力假設題，能迅速活絡氣氛。";
+                        redFlag = "避免在氣氛熱烈時突然聊過於沉重的話題（如悲慘身世），或在群體中只針對一人私聊。";
+                        topics = [
+                            { title: "避雷與吐槽", quote: "最近有沒有吃到什麼超雷的餐廳，或是買過什麼被收『智商稅』的廢物？" },
+                            { title: "腦洞大開的假設", quote: "如果明天醒來戶頭多了一億元，你們第一件要做的事情是什麼？" },
+                            { title: "近期生活變化", quote: "大家最近有什麼新進展嗎？買房、養寵物還是解鎖了什麼奇怪的新技能？" },
+                            { title: "網路迷因與時事", quote: "你們有看到最近網路上那個超紅的討論嗎？覺得超扯的。" },
+                            { title: "奇葩經歷分享", quote: "你們人生中遇過最荒謬或最巧合的一件事是什麼？" }
+                        ];
+                        break;
+                    case 'elder':
+                        tip = "展現「傾聽」與「尊重」。引導長輩分享他們熟悉的過去經驗或養生心得。";
+                        redFlag = "強烈建議避開政治立場、宗教信仰爭論！也不要一直滑手機或表現出不耐煩。";
+                        topics = [
+                            { title: "養生與保健之道", quote: "看您氣色這麼好，平時有什麼特別的保養或是每天必做的運動習慣嗎？" },
+                            { title: "想當年系列", quote: "聽說您以前在那個年代工作，當時的環境跟現在年輕人比起來，很不一樣吧？" },
+                            { title: "旅遊與退休生活", quote: "最近有跟朋友去哪裡遊覽嗎？還是平時都在家裡弄弄園藝、泡泡茶？" },
+                            { title: "家常與美食", quote: "您上次提到那個私房菜到底是怎麼做的？我在外面怎麼吃都不對味。" },
+                            { title: "對年輕人的觀察", quote: "現在社會變化這麼快，您覺得我們這代年輕人最缺乏，或最需要注意什麼？" }
+                        ];
+                        break;
+                }
+
+                // 根據 MBTI 微調
+                if (mbti === 'introvert') {
+                    tip += " (💡 對方是 I人：開場先從小範圍、具體的個人嗜好切入，給予他們思考空間，不要給太多壓迫感。)";
+                    topics.push({ title: "深度嗜好探索 (I人專屬)", quote: "平時一個人的時候，你最喜歡沉浸在什麼樣的事情裡？" });
+                } else if (mbti === 'extrovert') {
+                    tip += " (💡 對方是 E人：可以把話題拉大到群體、時事或有趣的戶外活動，他們通常很樂於發表長篇看法。)";
+                    topics.push({ title: "戶外與群體活動 (E人專屬)", quote: "週末如果天氣好，你通常喜歡跟朋友去哪裡探索或玩樂？" });
+                }
+
+                // 根據親密度微調
+                if (intimacy === 'first') {
+                    topics.push({ title: "安全牌破冰", quote: "今天過來這邊會很塞車嗎？這個場地感覺挺不錯的。" });
+                } else if (intimacy === 'familiar') {
+                    topics.push({ title: "近況大更新", quote: "太久沒見了！你最近生活重心都在忙些什麼？跟上次比起來有什麼大變動嗎？" });
+                }
+
+                return { 
+                    topics: getRandomItems(topics, 3), 
+                    tip, 
+                    redFlag 
+                };
+            }
+        };
+
+        // --- 表單送出與勞動錯覺載入動畫 ---
+        document.getElementById('icebreaker-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            currentConditions = {
+                occasion: formData.get('occasion'),
+                intimacy: formData.get('intimacy'),
+                mbti: formData.get('mbti'),
+                age: formData.get('age')
+            };
+
+            // 啟動勞動錯覺動畫
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const loadingText = document.getElementById('loading-text');
+            const texts = ["正在掃描場合特徵...", "正在比對行為心理學...", "匹配最佳話題語錄..."];
+            
+            loadingOverlay.classList.remove('hidden');
+            
+            let step = 0;
+            const textInterval = setInterval(() => {
+                step++;
+                if (step < texts.length) {
+                    loadingText.innerText = texts[step];
+                }
+            }, 600); // 每 0.6 秒換一次文字
+
+            // 模擬 2 秒的計算過程後顯示結果
+            setTimeout(() => {
+                clearInterval(textInterval);
+                loadingOverlay.classList.add('hidden');
+                loadingText.innerText = texts[0]; // reset
+                generateAndRender();
+            }, 2000);
+        });
+
+        function refreshTopics() {
+            if (!currentConditions) return;
+            const container = document.getElementById('topics-container');
+            container.style.opacity = '0.3';
+            setTimeout(() => {
+                const result = topicEngine.generate(currentConditions);
+                renderResults(result);
+                container.style.opacity = '1';
+            }, 300);
+        }
+
+        // --- 渲染結果 UI ---
+        function generateAndRender() {
+            const result = topicEngine.generate(currentConditions);
+            renderResults(result);
+            
+            const resultSection = document.getElementById('result-section');
+            resultSection.classList.remove('hidden');
+            setTimeout(() => {
+                resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        const dictMap = {
+            'business': '職場應酬', 'dating': '浪漫約會', 'social': '朋友聚會', 'elder': '拜訪長輩',
+            'first': '初次見面', 'acquaintance': '點頭之交', 'familiar': '熟人敘舊',
+            'introvert': 'I 人 (內向)', 'extrovert': 'E 人 (外向)', 'unknown': '性格不拘',
+            'genz': 'Z世代', 'millennial': '輕熟齡', 'genx': '中堅份子', 'boomer': '長輩'
+        };
+
+        function renderResults({ topics, tip, redFlag }) {
+            const container = document.getElementById('topics-container');
+            container.innerHTML = '';
+            
+            // 渲染頂部標籤
+            const tagsHtml = [
+                currentConditions.occasion, currentConditions.intimacy, 
+                currentConditions.mbti, currentConditions.age
+            ].map(val => `<span class="bg-gray-800 px-3 py-1 rounded-full text-xs">${dictMap[val] || val}</span>`).join('');
+            document.getElementById('result-tags').innerHTML = tagsHtml;
+
+            // 渲染話題卡片 (加入 Chat Bubble UI)
+            topics.forEach((topic, index) => {
+                const card = document.createElement('div');
+                card.className = `bg-[#131318] border border-gray-800/80 rounded-2xl p-6 hover:border-amber-500/30 transition-colors fade-in-up`;
+                card.style.animationDelay = `${index * 0.15}s`;
+                
+                card.innerHTML = `
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="bg-amber-500/10 text-amber-500 rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shrink-0">
+                            ${index + 1}
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-100">${topic.title}</h3>
+                    </div>
+                    <div class="ml-11">
+                        <p class="text-gray-500 text-xs mb-1 ml-1 flex items-center gap-1"><i class="ph ph-chat-teardrop"></i> 直接這樣說：</p>
+                        <div class="chat-bubble text-sm md:text-base text-gray-200 leading-relaxed font-medium">
+                            ${topic.quote}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            document.getElementById('golden-tip').textContent = tip;
+            document.getElementById('red-flag-tip').textContent = redFlag;
+        }
+    </script>
+</body>
+</html>
